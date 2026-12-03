@@ -1,7 +1,9 @@
 package com.sed.gestor.proyectos.service;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -73,6 +75,9 @@ public class ProyectoService {
         if (dto.getVigencia() == null) {
             throw new IllegalArgumentException("La vigencia inicial es obligatoria.");
         }
+        if (dto.getMetaProductoIds() == null || dto.getMetaProductoIds().isEmpty()) {
+            throw new IllegalArgumentException("Debe seleccionar al menos una Meta de Producto para el proyecto.");
+        }
 
         String bpinLimpio = dto.getCodigoBpin().trim();
         proyectoRepository.findByCodigoBpin(bpinLimpio).ifPresent(existente -> {
@@ -81,15 +86,22 @@ public class ProyectoService {
             }
         });
 
-        MetaProducto metaProducto = null;
-        if (dto.getMetaProductoId() != null) {
-            metaProducto = metaProductoRepository.findById(dto.getMetaProductoId())
-                    .orElseThrow(() -> new EntityNotFoundException("Meta Producto no encontrada con ID: " + dto.getMetaProductoId()));
+        Set<MetaProducto> metasSeleccionadas = new LinkedHashSet<>();
+        for (Long mpId : dto.getMetaProductoIds()) {
+            if (mpId != null) {
+                MetaProducto mp = metaProductoRepository.findById(mpId)
+                        .orElseThrow(() -> new EntityNotFoundException("Meta Producto no encontrada con ID: " + mpId));
+                metasSeleccionadas.add(mp);
+            }
+        }
+
+        if (metasSeleccionadas.isEmpty()) {
+            throw new IllegalArgumentException("Debe seleccionar al menos una Meta de Producto válida.");
         }
 
         Integer vigenciaFinCalculada = (dto.getVigenciaFin() != null)
                 ? dto.getVigenciaFin()
-                : Proyecto.resolverVigenciaFin(dto.getVigencia(), metaProducto);
+                : Proyecto.resolverVigenciaFin(dto.getVigencia(), metasSeleccionadas);
 
         if (vigenciaFinCalculada < dto.getVigencia()) {
             throw new IllegalArgumentException("La vigencia de cierre no puede ser menor a la vigencia inicial.");
@@ -100,30 +112,12 @@ public class ProyectoService {
         proyecto.setNombre(dto.getNombre().trim());
         proyecto.setVigencia(dto.getVigencia());
         proyecto.setVigenciaFin(vigenciaFinCalculada);
-        proyecto.setMetaProducto(metaProducto);
 
-        return proyectoRepository.save(proyecto);
-    }
-
-    @Transactional 
-    public Proyecto guardarDesdeDTO(ProyectoDTO dto){
-        Proyecto proyecto;
-        if(dto.getId() != null){
-            proyecto = obtenerPorId(dto.getId());
-        }else{
-            proyecto = new Proyecto();
+        proyecto.clearMetasProducto();
+        for (MetaProducto mp : metasSeleccionadas) {
+            proyecto.addMetaProducto(mp);
         }
-        proyecto.setCodigoBpin(dto.getCodigoBpin());
-        proyecto.setNombre(dto.getNombre());
-        proyecto.setVigencia(dto.getVigencia());
 
-        if(dto.getMetaProductoId() != null){
-            MetaProducto metaProducto = metaProductoRepository.findById(dto.getMetaProductoId())
-                .orElseThrow(() -> new IllegalArgumentException("Meta producto no encontrada con ID: "+ dto.getMetaProductoId()));
-            proyecto.setMetaProducto(metaProducto);
-        }else{
-            proyecto.setMetaProducto(null);
-        }
         return proyectoRepository.save(proyecto);
     }
    

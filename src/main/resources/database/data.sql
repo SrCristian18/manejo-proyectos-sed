@@ -64,12 +64,38 @@ VALUES
 (4, 6, 2027, 125);
 
 -- 8. PROYECTOS
-INSERT IGNORE INTO proyectos (id, codigo_bpin, nombre, vigencia, vigencia_fin, meta_producto_id)
+INSERT IGNORE INTO proyectos (id, codigo_bpin, nombre, vigencia, vigencia_fin)
 VALUES 
-(1, '2024130010250', 'Generación de Oportunidades de Acceso y Permanencia a la Educación para el Trabajo y el Desarrollo Humano para Egresados del Sistema', 2024, 2027, 6);
+(1, '2024130010250', 'Generación de Oportunidades de Acceso y Permanencia a la Educación para el Trabajo y el Desarrollo Humano para Egresados del Sistema', 2024, 2027),
+(2, '2024130010248', 'Fortalecimiento del Acceso y Permanencia a la Educación Superior para los Bachilleres del Distrito de Cartagena de Indias', 2024, 2027),
+(3, '2024130010249', 'Fortalecimiento de la Educación Media Técnica y su Articulación con la Educación Superior en el Distrito de Cartagena de Indias', 2024, 2027);
+
+-- Tabla intermedia
+INSERT IGNORE INTO proyecto_meta_producto (proyecto_id, meta_producto_id)
+VALUES
+(1,6),
+(2,1),
+(2,7),
+(2,2),
+(3,3),
+(3,4),
+(3,5);
 
 -- 9. ACTIVIDADES (Actualizadas con meta_cuatrienio y unidad_medida)
 INSERT IGNORE INTO actividades (id, nombre, presupuesto_inicial, fuente, descripcion, meta_cuatrienio, unidad_medida, fecha_inicio, fecha_cierre, proyecto_id)
 VALUES 
-(1, 'Organización de procesos de acompañamiento a la SED y a las IETDH para garantizar la entrega de becas a los beneficiarios', 1500000000, 'LIBRE_DESTINACION', 'Organizar el proceso para la entrega de becas de media tecnica', 1, 'Organización', '2026-01-31', '2026-12-31', 1),
-(2, 'Entregar becas de educación para el trabajo y el desarrollo humano a beneficiarios', 1500000000, 'LIBRE_DESTINACION', 'Entrega efectiva de becas ETDH', 500, 'Becas', '2026-02-28', '2026-11-30', 1);
+(1, 'Organización de procesos de acompañamiento a la SED y a las IETDH para garantizar la entrega de becas a los beneficiarios', 66000000, 'LIBRE_DESTINACION', 'Organizar el proceso para la entrega de becas de media tecnica', 1, 'Organización', '2026-01-31', '2026-12-31', 1),
+(2, 'Entregar becas de educación para el trabajo y el desarrollo humano a beneficiarios', 374500000, 'LIBRE_DESTINACION', 'Entrega efectiva de becas ETDH', 500, 'Becas', '2026-02-28', '2026-11-30', 1),
+(3, 'Organización de procesos para facilitar la entrega de becas a los beneficiarios', 389000000, 'LIBRE_DESTINACION', 'Organizar el proceso para la entrega de becas de educacion superior', 1, 'Organización', '2025-12-10', '2026-08-30', 2),
+(4, 'Entregar becas a egresados del sistema educativo oficial', 12307853210, 'LIBRE_DESTINACION', 'Entrega de becas de educacion Superior', 9000, 'Becas', '2025-12-10', '2026-08-30', 2),
+(5, 'Coordinación del trabajo que desarrollan voluntarios', 0, 'LIBRE_DESTINACION', 'Preparar los recursos para el desarrollo de la actividad', 1, 'Coordinacion', '2025-12-10', '2026-08-30', 2),
+(6, 'Atención oportuna de ARL a estudiantes de ES practicantes', 0, 'LIBRE_DESTINACION', 'Brindar la ARL para los estudiantes en Practicas', 70, 'Atencion', '2025-12-10', '2026-08-30', 2),
+(7, 'Entregar becas inclusivas a egresados del sistema educativo oficial', 9000000000, 'LIBRE_DESTINACION', 'Entregar becas inclusivas para las instituciones del distrito', 200, 'Becas inclusivas', '2025-12-10', '2026-08-30', 2),
+(8, 'Estudio de pertinencia de los programas de formación ofrecidos en la media técnica con las realidades y oportunidades del territorio', 0, 'LIBRE_DESTINACION', 'Estudiar la pertinencia de los programas', 0, 'Estudio', '2026-08-30', '2026-12-31', 3),
+(9, 'Revisión y actualización de currículos', 0, 'LIBRE_DESTINACION', 'Revisar los CV de los participantes', 10, 'Revisiones', '2026-08-30', '2026-12-31', 3),
+(10, 'Articulación de los programas de la MT con las IES', 49500000, 'LIBRE_DESTINACION', 'Guiar el proceso para crear enlaces', 10, 'Articulaciones', '2026-08-30', '2026-12-31', 3),
+(11, 'Adecuación y mantenimiento de infraestructura de media técnica', 590750000, 'LIBRE_DESTINACION', 'Prearacion de la infraestructura', 10, 'Adecuaciones', '2026-02-28', '2026-12-31', 3),
+(12, 'Dotación de espacios de media técnica', 590750000, 'LIBRE_DESTINACION', 'Dotar los espacios de media tecnica con los recursos suministrados', 10, 'Dotaciones', '2026-08-01', '2026-12-31', 3),
+(13, 'Atención oportuna de ARL a estudiantes de MT activos', 70000000, 'LIBRE_DESTINACION', 'Brindar la ARL a los estudiantes de media tecnica que estén ejerciendo', 3100, 'Atencion', '2026-08-01', '2026-12-31', 3),
+(14, 'Fortalecimiento de la formación de los estudiantes de MT en una segunda lengua', 0, 'LIBRE_DESTINACION', 'Desarrollo para el aprendizaje de una segunda lengua', 2, 'Formaciones', '2026-08-01', '2026-12-31', 3),
+(15, 'Apoyo profesional, logístico y de movilidad para la implementacion del plan de orientación socioocupacional OSO', 99000000, 'LIBRE_DESTINACION', 'Talleres para la orientacion vocacional de media tecnica', 2000, 'Talleres OSO', '2026-01-31', '2026-12-31', 3);

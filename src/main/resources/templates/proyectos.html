@@ -136,8 +136,8 @@
                                                                                 th:data-bpin="${p.codigoBpin}"
                                                                                 th:data-nombre="${p.nombre}"
                                                                                 th:data-horizonte="${p.etiquetaHorizonte}"
-                                                                                th:data-mp="${metaProd.codigo + ' - ' + metaProd.descripcion}"
-                                                                                th:data-mr="${metaRes.codigo + ' - ' + metaRes.descripcion}"
+                                                                                th:data-mps="${#strings.listJoin(p.metasProducto.![codigo + ' - ' + descripcion], ' || ')}"
+                                                                                th:data-mrs="${#strings.listJoin(p.metasResultadoAsociadas.![codigo + ' - ' + descripcion + (impulsorAvance != null and impulsorAvance.lineaEstrategica != null ? ' [' + impulsorAvance.lineaEstrategica.nombre + ']' : '')], ' || ')}"
                                                                                 th:data-id="${p.id}"
                                                                                 onclick="abrirModalDetalleProyecto(this)"
                                                                                 title="Ver Ficha y Accesos a Presupuesto / Metas">
@@ -158,8 +158,7 @@
                                                                                 th:data-nombre="${p.nombre}"
                                                                                 th:data-vigencia="${p.vigencia}"
                                                                                 th:data-vigencia-fin="${p.vigenciaFin}"
-                                                                                th:data-mp-id="${metaProd.id}"
-                                                                                th:data-mr-desc="${metaRes.descripcion}"
+                                                                                th:data-mp-ids="${#strings.listJoin(p.metaProductoIds, ',')}"
                                                                                 onclick="abrirModalEditarProyecto(this)"
                                                                                 title="Editar Proyecto">
                                                                             <i class="fa-solid fa-pen"></i>
@@ -311,20 +310,33 @@
                                 <label class="form-label fw-bold">Nombre del Proyecto</label>
                                 <input type="text" id="inputNombreProyecto" name="nombre" class="form-control" placeholder="Ingrese el nombre completo del proyecto..." required>
                             </div>
+
                             <div class="col-md-12">
-                                <label class="form-label fw-bold">Meta de Producto (Jerarquía PDD)</label>
-                                <select id="selectMetaProducto" name="metaProductoId" class="form-select" required>
-                                    <option value="" disabled selected>-- Seleccione una Meta Producto --</option>
-                                    <option th:each="mp : ${metasProducto}" 
+                                <label class="form-label fw-bold">Metas de Producto Vinculadas (Puede seleccionar una o varias)</label>
+                                <div class="border rounded p-2 bg-white" style="max-height: 220px; overflow-y: auto;" id="contenedorCheckboxesMp">
+                                    <div class="form-check border-bottom py-1" th:each="mp : ${metasProducto}">
+                                        <input class="form-check-input check-meta-producto" type="checkbox" 
+                                            name="metaProductoIds" 
                                             th:value="${mp.id}" 
-                                            th:data-mr-desc="${mp.programa != null and mp.programa.metaResultado != null ? mp.programa.metaResultado.descripcion : ''}"
-                                            th:text="${mp.codigo + ' - ' + mp.descripcion}">
-                                    </option>
-                                </select>
+                                            th:id="'chkMp_' + ${mp.id}"
+                                            th:data-mr-info="${(mp.programa != null and mp.programa.metaResultado != null) ? (mp.programa.metaResultado.codigo + ' - ' + mp.programa.metaResultado.descripcion + (mp.programa.metaResultado.impulsorAvance != null and mp.programa.metaResultado.impulsorAvance.lineaEstrategica != null ? ' (' + mp.programa.metaResultado.impulsorAvance.lineaEstrategica.nombre + ')' : '')) : ''}"
+                                            onchange="actualizarVistaMetasResultado()">
+                                        <label class="form-check-label small" th:for="'chkMp_' + ${mp.id}">
+                                            <span class="badge bg-info text-dark me-1" th:text="${mp.codigo}">MP</span>
+                                            <span class="fw-semibold" th:text="${mp.descripcion}">Descripción Meta Producto</span>
+                                            <span class="d-block text-muted" style="font-size: 0.75rem;"
+                                                th:if="${mp.programa != null and mp.programa.metaResultado != null and mp.programa.metaResultado.impulsorAvance != null and mp.programa.metaResultado.impulsorAvance.lineaEstrategica != null}"
+                                                th:text="${mp.programa.metaResultado.impulsorAvance.lineaEstrategica.nombre + ' → ' + mp.programa.metaResultado.codigo}">
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-text">Marque todas las Metas de Producto (de una o varias Líneas Estratégicas) a las que responde este proyecto.</div>
                             </div>
                             <div class="col-md-12">
-                                <label class="form-label fw-bold">Meta de Resultado Asociada (Referencia)</label>
-                                <textarea id="textMetaResultado" class="form-control bg-light" rows="2" readonly placeholder="Se completa automáticamente según la Meta de Producto..."></textarea>
+                                <label class="form-label fw-bold">Metas de Resultado Impactadas (Automático)</label>
+                                <textarea id="textMetaResultado" class="form-control bg-light small" rows="3" readonly 
+                                        placeholder="Se listarán automáticamente las Metas de Resultado correspondientes a las Metas de Producto marcadas..."></textarea>
                             </div>
                         </div>
                     </div>
@@ -521,10 +533,22 @@
             document.getElementById('inputVigenciaFin').value = calcularFinCuatrienio(inicio);
         }
 
-        document.getElementById('selectMetaProducto').addEventListener('change', function () {
-            const opt = this.options[this.selectedIndex];
-            document.getElementById('textMetaResultado').value = opt ? (opt.getAttribute('data-mr-desc') || '') : '';
-        });
+        function actualizarVistaMetasResultado() {
+            const marcados = document.querySelectorAll('.check-meta-producto:checked');
+            const setMrs = new Set();
+            marcados.forEach(chk => {
+                const info = chk.getAttribute('data-mr-info');
+                if (info) setMrs.add('• ' + info);
+            });
+            document.getElementById('textMetaResultado').value = Array.from(setMrs).join('\n');
+        }
+
+        function limpiarCheckboxesMp() {
+            document.querySelectorAll('.check-meta-producto').forEach(chk => chk.checked = false);
+            document.getElementById('textMetaResultado').value = '';
+        }
+
+
 
         function abrirModalNuevoProyecto() {
             document.getElementById('modalProyectoTitulo').innerHTML = '<i class="fa-solid fa-folder-plus text-primary me-2"></i>Crear Nuevo Proyecto';
@@ -533,17 +557,18 @@
             document.getElementById('inputNombreProyecto').value = '';
             document.getElementById('inputVigenciaInicio').value = vigenciaActualFiltro;
             recalcularVigenciaFin();
-            document.getElementById('selectMetaProducto').value = '';
-            document.getElementById('textMetaResultado').value = '';
+            limpiarCheckboxesMp();
             new bootstrap.Modal(document.getElementById('modalCrearProyecto')).show();
         }
 
         function preSeleccionarMetaProducto(btn) {
             abrirModalNuevoProyecto();
             const mpId = btn.getAttribute('data-mp-id');
-            const mrDesc = btn.getAttribute('data-mr-desc');
-            document.getElementById('selectMetaProducto').value = mpId;
-            document.getElementById('textMetaResultado').value = mrDesc || '';
+            const chk = document.getElementById('chkMp_' + mpId);
+            if (chk) {
+                chk.checked = true;
+                actualizarVistaMetasResultado();
+            }
         }
 
         function abrirModalEditarProyecto(btn) {
@@ -555,8 +580,15 @@
             const vigFin = btn.getAttribute('data-vigencia-fin');
             document.getElementById('inputVigenciaInicio').value = vigIni;
             document.getElementById('inputVigenciaFin').value = vigFin || calcularFinCuatrienio(vigIni);
-            document.getElementById('selectMetaProducto').value = btn.getAttribute('data-mp-id');
-            document.getElementById('textMetaResultado').value = btn.getAttribute('data-mr-desc') || '';
+
+            limpiarCheckboxesMp();
+            const idsRaw = btn.getAttribute('data-mp-ids') || '';
+            idsRaw.split(',').filter(Boolean).forEach(id => {
+                const chk = document.getElementById('chkMp_' + id.trim());
+                if (chk) chk.checked = true;
+            });
+            actualizarVistaMetasResultado();
+
             new bootstrap.Modal(document.getElementById('modalCrearProyecto')).show();
         }
 
@@ -565,8 +597,17 @@
             document.getElementById('detBpin').textContent = btn.getAttribute('data-bpin');
             document.getElementById('detHorizonte').textContent = btn.getAttribute('data-horizonte');
             document.getElementById('detNombre').textContent = btn.getAttribute('data-nombre');
-            document.getElementById('detMp').textContent = btn.getAttribute('data-mp');
-            document.getElementById('detMr').textContent = btn.getAttribute('data-mr');
+
+            const mps = (btn.getAttribute('data-mps') || '').split(' || ').filter(Boolean);
+            const mrs = (btn.getAttribute('data-mrs') || '').split(' || ').filter(Boolean);
+
+            document.getElementById('detMp').innerHTML = mps.length
+                ? '<ul class="mb-0 ps-3">' + mps.map(m => '<li>' + m + '</li>').join('') + '</ul>'
+                : 'Sin metas de producto vinculadas';
+
+            document.getElementById('detMr').innerHTML = mrs.length
+                ? '<ul class="mb-0 ps-3">' + mrs.map(m => '<li>' + m + '</li>').join('') + '</ul>'
+                : 'Sin metas de resultado vinculadas';
 
             document.getElementById('linkDetallePresupuesto').href = '/presupuesto?proyectoId=' + pId + '&vigencia=' + vigenciaActualFiltro;
             document.getElementById('linkDetalleMetas').href = '/metas?proyectoId=' + pId + '&vigencia=' + vigenciaActualFiltro;

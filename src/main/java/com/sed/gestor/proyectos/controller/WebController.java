@@ -213,6 +213,7 @@ public class WebController {
     //Vista de Seguimiento Físico de Metas PDD
     @GetMapping("/metas")
     public String verMetas(@RequestParam(required = false) Long proyectoId,
+                           @RequestParam(required = false) Long metaProductoId,
                            @RequestParam(defaultValue = "2026") Integer vigencia,
                            Model model) {
 
@@ -232,30 +233,47 @@ public class WebController {
                 proyectoSeleccionado = proyectos.get(0);
             }
 
-            MetaProducto metaProductoAsociada = proyectoSeleccionado.getMetaProducto();
+            List<MetaProducto> metasProductoAsociadas = new ArrayList<>(proyectoSeleccionado.getMetasProducto());
+            MetaProducto metaProductoSeleccionada = null;
+
+            if (!metasProductoAsociadas.isEmpty()) {
+                if (metaProductoId != null) {
+                    metaProductoSeleccionada = metasProductoAsociadas.stream()
+                            .filter(mp -> mp.getId().equals(metaProductoId))
+                            .findFirst()
+                            .orElse(null);
+                }
+                if (metaProductoSeleccionada == null) {
+                    metaProductoSeleccionada = metasProductoAsociadas.get(0);
+                }
+            }
+
             DashboardProyectoDTO resumen = metaService.obtenerResumenDashboard(proyectoSeleccionado.getId(), vigencia);
-            
             List<PresupuestoResumenDTO> resumenPresupuestal = presupuestoService.obtenerResumenPresupuestal(proyectoSeleccionado.getId());
             ResumenProyectoPresupuestoDTO resumenProyecto = presupuestoService.obtenerResumenGlobalProyecto(resumenPresupuestal);
 
-            //Resumen metas (estrategico)
-            MetaEstrategicoResumenDTO resumenEstrategico = metaService.obtenerResumenEstrategico(metaProductoAsociada, vigencia);
+            MetaEstrategicoResumenDTO resumenEstrategico = (metaProductoSeleccionada != null)
+                    ? metaService.obtenerResumenEstrategico(metaProductoSeleccionada, vigencia)
+                    : new MetaEstrategicoResumenDTO();
 
-            // Cargar actividades del proyecto transformadas con métricas acumuladas (% avance)
             List<ActividadResumenDTO> actividadesResumen = metaService.obtenerResumenActividadesProyecto(proyectoSeleccionado.getId(), vigencia);
 
             model.addAttribute("proyecto", proyectoSeleccionado);
-            model.addAttribute("metaProducto", metaProductoAsociada);
+            model.addAttribute("metasProductoAsociadas", metasProductoAsociadas);
+            model.addAttribute("metasResultadoAsociadas", proyectoSeleccionado.getMetasResultadoAsociadas());
+            model.addAttribute("metaProducto", metaProductoSeleccionada);
             model.addAttribute("resumenProyecto", resumenProyecto);
             model.addAttribute("actividadesResumen", actividadesResumen);
             model.addAttribute("resumenEstrategico", resumenEstrategico);
             model.addAttribute("resumenMetas", resumen != null ? resumen.getResumenMetas() : new ArrayList<>());
         } else {
             model.addAttribute("proyecto", null);
+            model.addAttribute("metasProductoAsociadas", new ArrayList<>());
+            model.addAttribute("metasResultadoAsociadas", new ArrayList<>());
             model.addAttribute("metaProducto", null);
             model.addAttribute("resumenProyecto", new ResumenProyectoPresupuestoDTO());
             model.addAttribute("actividadesResumen", new ArrayList<>());
-            model.addAttribute("resumenEstrategico", new ArrayList<>());
+            model.addAttribute("resumenEstrategico", new MetaEstrategicoResumenDTO());
             model.addAttribute("resumenMetas", new ArrayList<>());
         }
 
@@ -287,7 +305,7 @@ public class WebController {
         metaService.guardarMetaAnual(metaProductoId, vigencia, valorProgramado, noProgramada);
         redirectAttributes.addFlashAttribute("mensajeExito",
                 noProgramada ? "Vigencia marcada como No Programada (NP)." : "Meta anual guardada correctamente.");
-        return "redirect:/metas?proyectoId=" + proyectoId + "&vigencia=" + vigencia;
+        return "redirect:/metas?proyectoId=" + proyectoId + "&vigencia=" + vigencia + "&metaProductoId=" + metaProductoId;
     }
 
     //agregar metas anuales de actividad
@@ -315,7 +333,7 @@ public class WebController {
                                             RedirectAttributes redirectAttributes) {
         metaService.registrarAvanceEstrategico(metaProductoId, vigencia, mes, valorLogrado, observaciones);
         redirectAttributes.addFlashAttribute("mensajeExito", "Avance estratégico registrado correctamente.");
-        return "redirect:/metas?proyectoId=" + proyectoId + "&vigencia=" + vigencia;
+        return "redirect:/metas?proyectoId=" + proyectoId + "&vigencia=" + vigencia + "&metaProductoId=" + metaProductoId;
     }
 
     @PostMapping("/metas/actividades/reportar")

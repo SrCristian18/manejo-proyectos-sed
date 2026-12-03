@@ -13,7 +13,10 @@ import com.sed.gestor.proyectos.model.Proyecto;
 @Repository 
 public interface ProyectoRepository extends JpaRepository<Proyecto, Long>{
     Optional<Proyecto> findByCodigoBpin(String codigoBpin);
-    List<Proyecto> findByMetaProductoId(Long MetaProductoId);
+
+    @Query("SELECT DISTINCT p FROM Proyecto p JOIN p.metasProducto mp WHERE mp.id = :metaProductoId")
+    List<Proyecto> findByMetaProductoId(@Param("metaProductoId") Long metaProductoId);
+
     List<Proyecto> findByVigencia(Integer vigencia);
 
     @Query("SELECT p FROM Proyecto p WHERE :vigencia >= p.vigencia " +

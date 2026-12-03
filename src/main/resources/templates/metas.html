@@ -56,6 +56,31 @@
             <span class="badge bg-light text-dark font-monospace" th:text="'Vigencia ' + ${vigencia}">Vigencia 2026</span>
         </div>
 
+        <div class="card-body py-2 px-3 bg-light-subtle border-top">
+            <div class="small fw-bold text-uppercase text-secondary mb-1">
+                <i class="fa-solid fa-sitemap text-primary me-1"></i>Articulación PDD del Proyecto (<span th:text="${metasProductoAsociadas.size()}">1</span> Meta(s) de Producto)
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-2" th:if="${metasResultadoAsociadas != null and !metasResultadoAsociadas.isEmpty()}">
+                <span th:each="mr : ${metasResultadoAsociadas}" class="badge bg-white text-dark border shadow-sm py-1 px-2 text-wrap text-start">
+                    <i class="fa-solid fa-flag-checkered text-info me-1"></i>
+                    <strong th:text="${mr.codigo}">MR</strong>: <span th:text="${mr.descripcion}">Meta Resultado</span>
+                    <span class="text-muted ms-1" th:if="${mr.impulsorAvance != null and mr.impulsorAvance.lineaEstrategica != null}"
+                          th:text="'(' + ${mr.impulsorAvance.lineaEstrategica.nombre} + ')'"></span>
+                </span>
+            </div>
+
+            <ul class="nav nav-pills nav-fill gap-2 mt-2" th:if="${metasProductoAsociadas.size() > 1}">
+                <li class="nav-item" th:each="mpItem : ${metasProductoAsociadas}">
+                    <a class="nav-link py-1 px-3 small fw-bold border"
+                       th:classappend="${mpItem.id == metaProducto.id} ? 'active bg-primary text-white' : 'bg-white text-dark'"
+                       th:href="@{/metas(proyectoId=${proyecto.id}, vigencia=${vigencia}, metaProductoId=${mpItem.id})}">
+                        <span th:text="${mpItem.codigo}">MP</span> - 
+                        <span th:text="${#strings.abbreviate(mpItem.descripcion, 65)}">Descripción</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
         <!-- Subcabecera con código, descripción y botones de acción -->
         <div class="card-header bg-light d-flex justify-content-between align-items-center py-2 border-top">
             <div>
@@ -73,7 +98,7 @@
         </div>
 
         <div class="card-body">
-<!-- Fila 1: Indicadores Principales (Cuatrienio y Anual) -->
+    <!-- Fila 1: Indicadores Principales (Cuatrienio y Anual) -->
             <div class="row g-3 align-items-center mb-4">
                 <div class="col-md-3">
                     <div class="small text-muted text-uppercase fw-bold">Meta Cuatrienio</div>
@@ -161,7 +186,7 @@
                     <span>Promedio Ponderado: <strong class="text-dark" th:text="${resumenEstrategico.promedioPonderadoAnual}">0</strong></span>
                 </div>
                 <div class="col-md-6">
-                    <span class="d-block fw-bold text-secondary mb-1">Indicadores del Cuatrienio (2024-2027):</span>
+                    <span class="d-block fw-bold text-secondary mb-1">Indicadores del Cuatrienio (<span th:text="${proyecto.etiquetaHorizonte}">2024-2027</span>):</span>
                     <span>Promedio Simple Cuatrienio: <strong class="text-dark" th:text="${resumenEstrategico.promedioSimpleCuatrienio}">0</strong></span> | 
                     <span>Promedio Ponderado Cuatrienio: <strong class="text-dark" th:text="${resumenEstrategico.promedioPonderadoCuatrienio}">0</strong></span>
                 </div>

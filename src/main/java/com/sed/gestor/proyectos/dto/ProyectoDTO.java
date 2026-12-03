@@ -1,5 +1,8 @@
 package com.sed.gestor.proyectos.dto;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class ProyectoDTO {
 
     private Long id;
@@ -7,7 +10,7 @@ public class ProyectoDTO {
     private String nombre;
     private Integer vigencia;
     private Integer vigenciaFin;
-    private Long metaProductoId; // ID de la MetaProducto a relacionar
+    private List<Long> metaProductoIds = new ArrayList<>(); // ID de la MetaProducto a relacionar
 
     public ProyectoDTO() {
     }
@@ -19,7 +22,7 @@ public class ProyectoDTO {
         this.nombre = nombre;
         this.vigencia = vigencia;
         this.vigenciaFin = vigenciaFin;
-        this.metaProductoId = metaProductoId;
+        this.metaProductoIds = metaProductoId != null ? metaProductoIds : new ArrayList<>();
     }
 
     public Long getId() {
@@ -54,19 +57,19 @@ public class ProyectoDTO {
         this.vigencia = vigencia;
     }
 
-    public Long getMetaProductoId() {
-        return metaProductoId;
-    }
-
-    public void setMetaProductoId(Long metaProductoId) {
-        this.metaProductoId = metaProductoId;
-    }
-
     public Integer getVigenciaFin() {
         return vigenciaFin;
     }
 
     public void setVigenciaFin(Integer vigenciaFin) {
         this.vigenciaFin = vigenciaFin;
+    }
+
+    public List<Long> getMetaProductoIds() {
+        return metaProductoIds;
+    }
+
+    public void setMetaProductoIds(List<Long> metaProductoIds) {
+        this.metaProductoIds = metaProductoIds != null ? metaProductoIds : new ArrayList<>();
     }
 }
