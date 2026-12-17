@@ -70,36 +70,43 @@ public class MetaService {
     public DashboardProyectoDTO obtenerResumenDashboard(Long proyectoId, Integer vigencia) {
         Proyecto proyecto = proyectoRepository.findById(proyectoId).orElse(null);
 
-        if (proyecto == null || proyecto.getMetaProducto() == null) {
+        if (proyecto == null || proyecto.getMetasProducto() == null || proyecto.getMetasProducto().isEmpty()) {
             return new DashboardProyectoDTO();
         }
 
-        MetaProducto metaProducto = proyecto.getMetaProducto();
-        List<AvanceMeta> avances = metaProducto.getAvances();
+        List<MetaResumenDTO> resumenLista = new ArrayList<>();
+        BigDecimal sumaPorcentajes = BigDecimal.ZERO;
 
-        BigDecimal acumulado = BigDecimal.ZERO;
-        if (avances != null && !avances.isEmpty()) {
-            for (AvanceMeta avance : avances) {
-                if (vigencia == null || avance.getVigencia().equals(vigencia)) {
-                    acumulado = acumulado.add(avance.getValorLogrado());
+        for (MetaProducto metaProducto : proyecto.getMetasProducto()) {
+            List<AvanceMeta> avances = metaProducto.getAvances();
+
+            BigDecimal acumulado = BigDecimal.ZERO;
+            if (avances != null && !avances.isEmpty()) {
+                for (AvanceMeta avance : avances) {
+                    if (vigencia == null || avance.getVigencia().equals(vigencia)) {
+                        acumulado = acumulado.add(avance.getValorLogrado());
+                    }
                 }
             }
+
+            BigDecimal metaCuatrienio = metaProducto.getMetaCuatrienio() != null
+                    ? BigDecimal.valueOf(metaProducto.getMetaCuatrienio())
+                    : BigDecimal.ZERO;
+
+            BigDecimal porcentajeAvance = BigDecimal.ZERO;
+            if (metaCuatrienio.compareTo(BigDecimal.ZERO) > 0) {
+                porcentajeAvance = acumulado.multiply(BigDecimal.valueOf(100))
+                        .divide(metaCuatrienio, 2, RoundingMode.HALF_UP);
+            }
+
+            resumenLista.add(new MetaResumenDTO(metaProducto.getCodigo() + " - " + metaProducto.getDescripcion(), porcentajeAvance));
+            sumaPorcentajes = sumaPorcentajes.add(porcentajeAvance);
         }
 
-        BigDecimal metaCuatrienio = metaProducto.getMetaCuatrienio() != null 
-                ? BigDecimal.valueOf(metaProducto.getMetaCuatrienio()) 
-                : BigDecimal.ZERO;
+        BigDecimal promedioGeneral = sumaPorcentajes.divide(
+                BigDecimal.valueOf(proyecto.getMetasProducto().size()), 2, RoundingMode.HALF_UP);
 
-        BigDecimal porcentajeAvance = BigDecimal.ZERO;
-        if (metaCuatrienio.compareTo(BigDecimal.ZERO) > 0) {
-            porcentajeAvance = acumulado.multiply(BigDecimal.valueOf(100))
-                    .divide(metaCuatrienio, 2, RoundingMode.HALF_UP);
-        }
-
-        List<MetaResumenDTO> resumenLista = new ArrayList<>();
-        resumenLista.add(new MetaResumenDTO(metaProducto.getDescripcion(), porcentajeAvance));
-
-        return new DashboardProyectoDTO(porcentajeAvance, resumenLista);
+        return new DashboardProyectoDTO(promedioGeneral, resumenLista);
     }
 
     //Manejo de Metas

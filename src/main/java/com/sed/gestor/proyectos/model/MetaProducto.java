@@ -15,6 +15,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -47,8 +48,8 @@ public class MetaProducto {
     @JsonIgnoreProperties ("metasProducto")
     private Programa programa;
 
-    @OneToMany (mappedBy = "metaProducto", cascade = CascadeType.ALL)
-    @JsonIgnoreProperties ("metaProducto")
+    @ManyToMany (mappedBy = "metasProducto", fetch = FetchType.LAZY)
+    @JsonIgnoreProperties ("metasProducto")
     private List<Proyecto> proyectos = new ArrayList<>();
     
     @OneToMany (mappedBy = "metaProducto", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -69,13 +70,19 @@ public class MetaProducto {
     }
 
     public void addProyecto(Proyecto proyecto) {
-        proyectos.add(proyecto);
-        proyecto.setMetaProducto(this);
+        if(proyecto != null){
+            if(!proyectos.contains(proyecto)){
+                proyectos.add(proyecto);
+            }
+            proyecto.getMetasProducto().add(this);
+        }
     }
 
     public void removeProyecto(Proyecto proyecto) {
-        proyectos.remove(proyecto);
-        proyecto.setMetaProducto(null);
+        if(proyecto != null){
+            proyectos.remove(proyecto);
+            proyecto.getMetasProducto().remove(this);
+        }
     }
 
     public void addAvance(AvanceMeta avance) {
