@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      th:replace="~{layout :: main-layout('Gestión de CDPs y RPs', ~{::section})}">
+<body>
+<section>
+    <!-- Cabecera -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="fw-bold mb-0"><i class="fa-solid fa-file-contract text-primary me-2"></i>Gestión Detallada de CDPs y RPs</h3>
+            <p class="text-muted mb-0">Actividad: <strong class="text-dark" th:text="${actividad.nombre}">Actividad</strong></p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary fw-bold" data-bs-toggle="modal" data-bs-target="#modalNuevoCdp">
+                <i class="fa-solid fa-plus-circle me-1"></i> Expedir Nuevo CDP
+            </button>
+            <a th:href="@{/presupuesto(proyectoId=${proyectoId}, vigencia=${vigencia})}" class="btn btn-outline-secondary fw-semibold">
+                <i class="fa-solid fa-arrow-left me-1"></i> Volver a Seguimiento Presupuestal
+            </a>
+        </div>
+    </div>
+
+    <!-- Tarjetas de Indicadores de la Cadena Presupuestal -->
+    <div class="row g-3 text-center mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card shadow-sm border-0 p-3 h-100">
+                <div class="small text-muted text-uppercase fw-bold mb-1">Total Reservado (CDPs Vigentes)</div>
+                <div class="fs-4 fw-bold text-primary"
+                     th:text="${'$' + #numbers.formatDecimal(totalVigenteCdp, 1, 'POINT', 0, 'COMMA')}">$0</div>
+                <div class="small text-muted" th:if="${totalLiberado.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                     th:text="'Liberado: $' + #numbers.formatDecimal(totalLiberado, 1, 'POINT', 0, 'COMMA')"></div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card shadow-sm border-0 p-3 h-100 bg-success bg-opacity-10">
+                <div class="small text-success text-uppercase fw-bold mb-1">Comprometido en Contratos (RPs)</div>
+                <div class="fs-4 fw-bold text-success"
+                     th:text="${'$' + #numbers.formatDecimal(totalComprometidoRp, 1, 'POINT', 0, 'COMMA')}">$0</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card shadow-sm border-0 p-3 h-100 bg-warning bg-opacity-10">
+                <div class="small text-dark text-uppercase fw-bold mb-1">Saldo en CDPs por Comprometer</div>
+                <div class="fs-4 fw-bold text-dark"
+                     th:text="${'$' + #numbers.formatDecimal(saldoPorComprometer, 1, 'POINT', 0, 'COMMA')}">$0</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card shadow-sm border-0 p-3 h-100">
+                <div class="small text-muted text-uppercase fw-bold mb-1">Cantidad de CDPs</div>
+                <div class="fs-4 fw-bold text-secondary" th:text="${cdps.size()}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Listado Maestro-Detalle de CDPs y sus RPs -->
+    <div th:if="${cdps == null or cdps.isEmpty()}" class="card shadow-sm border-0 p-4 text-center text-muted mb-4">
+        <i class="fa-solid fa-folder-open display-6 mb-2"></i>
+        <p class="mb-0">No hay CDPs estructurados registrados para esta actividad. Use <strong>"Expedir Nuevo CDP"</strong> para comenzar.</p>
+    </div>
+
+    <div th:each="cdp : ${cdps}" class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <span class="badge bg-primary fs-6 me-2" th:text="${cdp.numeroCdp}">CDP-2026-001</span>
+                <span class="badge me-2"
+                      th:classappend="${cdp.estado.name() == 'COMPROMETIDO' ? 'bg-success' : (cdp.estado.name() == 'PARCIALMENTE_COMPROMETIDO' ? 'bg-info text-dark' : (cdp.estado.name() == 'LIBERADO' ? 'bg-secondary' : 'bg-warning text-dark'))}"
+                      th:text="${cdp.estado.etiqueta}">Estado</span>
+                <span class="small text-muted"><i class="fa-regular fa-calendar me-1"></i>Expedido: <strong th:text="${cdp.fechaExpedicion}">2026-01-01</strong></span>
+                <p class="mb-0 mt-1 text-dark small" th:text="${cdp.objeto}">Objeto del CDP</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button th:if="${cdp.saldoDisponibleParaRp.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                        class="btn btn-sm btn-success fw-bold"
+                        th:onclick="'abrirModalNuevoRp(' + ${cdp.id} + ')'">
+                    <i class="fa-solid fa-file-signature me-1"></i> Registrar RP
+                </button>
+                <button th:if="${cdp.saldoDisponibleParaRp.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                        class="btn btn-sm btn-outline-warning text-dark fw-bold"
+                        th:onclick="'abrirModalLiberarCdp(' + ${cdp.id} + ')'">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Liberar Saldo
+                </button>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <!-- Desglose por Rubros respaldados en este CDP -->
+            <h6 class="fw-bold text-secondary text-uppercase small mb-2">
+                <i class="fa-solid fa-layer-group me-1"></i>Rubros / Fuentes Respaldados por este CDP
+            </h6>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 0.85rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Rubro / Concepto</th>
+                            <th>Fuente</th>
+                            <th class="text-end">Valor CDP ($)</th>
+                            <th class="text-end">Liberado ($)</th>
+                            <th class="text-end">Comprometido RP ($)</th>
+                            <th class="text-end">Saldo Libre CDP ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="cr : ${cdp.detallesRubro}">
+                            <td class="fw-semibold" th:text="${cr.rubro != null ? cr.rubro.concepto : 'Ejecución General de Fuente'}">Rubro</td>
+                            <td class="small text-muted" th:text="${cr.fuente.etiqueta}">Fuente</td>
+                            <td class="text-end" th:text="${'$' + #numbers.formatDecimal(cr.valorInicial, 1, 'POINT', 0, 'COMMA')}">$0</td>
+                            <td class="text-end text-secondary" th:text="${'$' + #numbers.formatDecimal(cr.valorLiberado, 1, 'POINT', 0, 'COMMA')}">$0</td>
+                            <td class="text-end text-success fw-semibold" th:text="${'$' + #numbers.formatDecimal(cr.valorComprometidoEnRp, 1, 'POINT', 0, 'COMMA')}">$0</td>
+                            <td class="text-end text-primary fw-bold" th:text="${'$' + #numbers.formatDecimal(cr.saldoDisponibleParaRp, 1, 'POINT', 0, 'COMMA')}">$0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Registros Presupuestales (RPs / Contratos) asociados a este CDP -->
+            <h6 class="fw-bold text-secondary text-uppercase small mb-2">
+                <i class="fa-solid fa-handshake me-1"></i>Registros Presupuestales (RPs / Contratos) Asociados (<span th:text="${cdp.registrosPresupuestales.size()}">0</span>)
+            </h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.85rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>N° RP</th>
+                            <th>Fecha RP</th>
+                            <th>Contrato / Orden</th>
+                            <th>Contratista / Tercero</th>
+                            <th class="text-end">Valor Comprometido ($)</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${cdp.registrosPresupuestales == null or cdp.registrosPresupuestales.isEmpty()}">
+                            <td colspan="6" class="text-center text-muted py-2">Aún no se han expedido RPs contra este CDP.</td>
+                        </tr>
+                        <tr th:each="rp : ${cdp.registrosPresupuestales}">
+                            <td class="fw-bold text-success" th:text="${rp.numeroRp}">RP-001</td>
+                            <td th:text="${rp.fechaRp}">2026-02-01</td>
+                            <td th:text="${rp.numeroContrato != null and !rp.numeroContrato.isEmpty() ? rp.numeroContrato : 'N/A'}">CTO-01</td>
+                            <td>
+                                <span class="fw-semibold" th:text="${rp.nombreTercero}">Tercero</span>
+                                <span class="text-muted small" th:if="${rp.nitTercero != null and !rp.nitTercero.isEmpty()}" th:text="' (' + ${rp.nitTercero} + ')'"></span>
+                            </td>
+                            <td class="text-end fw-bold text-dark" th:text="${'$' + #numbers.formatDecimal(rp.valorNetoVigente, 1, 'POINT', 0, 'COMMA')}">$0</td>
+                            <td><span class="badge bg-success-subtle text-success" th:text="${rp.estado.etiqueta}">Vigente</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Datos ocultos para alimentar los modales de RP y Liberación de este CDP -->
+            <div th:id="'data-cdp-' + ${cdp.id}" class="d-none" th:data-numero="${cdp.numeroCdp}">
+                <span th:each="cr : ${cdp.detallesRubro}"
+                      class="cdp-rubro-item"
+                      th:data-id="${cr.id}"
+                      th:data-nombre="${(cr.rubro != null ? cr.rubro.concepto : 'General') + ' (' + cr.fuente.etiqueta + ')'}"
+                      th:data-disponible="${cr.saldoDisponibleParaRp}"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: Expedir Nuevo CDP -->
+    <div class="modal fade" id="modalNuevoCdp" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-plus-circle me-2"></i>Expedir Certificado de Disponibilidad Presupuestal (CDP)</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">N° CDP</label>
+                            <input type="text" id="cdpNumero" class="form-control" placeholder="Ej: CDP-2026-045" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Fecha de Expedición</label>
+                            <input type="date" id="cdpFecha" class="form-control" required>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">Objeto / Necesidad Presupuestal</label>
+                            <textarea id="cdpObjeto" class="form-control" rows="2" placeholder="Descripción del proceso o necesidad que respalda el CDP..."></textarea>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-secondary mb-2">Distribución por Rubros (Ingrese monto en uno o varios rubros)</h6>
+                    <div class="table-responsive border rounded">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Rubro / Concepto</th>
+                                    <th class="text-end">Disponible ($)</th>
+                                    <th style="width: 210px;">Valor a Reservar ($)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaLineasNuevoCdp">
+                                <tr th:each="r : ${rubrosActividad}">
+                                    <td>
+                                        <span class="fw-semibold" th:text="${r.concepto}">Rubro</span>
+                                        <small class="d-block text-muted" th:text="${r.fuente.etiqueta}">Fuente</small>
+                                    </td>
+                                    <td class="text-end text-success fw-bold" th:text="${'$' + #numbers.formatDecimal(r.saldoDisponible, 1, 'POINT', 0, 'COMMA')}">$0</td>
+                                    <td>
+                                        <input type="number" step="0.01" min="0"
+                                               class="form-control form-control-sm input-linea-cdp"
+                                               th:data-rubro-id="${r.id}"
+                                               th:data-fuente="${r.fuente}"
+                                               placeholder="0">
+                                    </td>
+                                </tr>
+                                <tr th:if="${rubrosActividad == null or rubrosActividad.isEmpty()}">
+                                    <td colspan="3" class="text-center text-muted py-2">
+                                        Esta actividad no tiene rubros desglosados. Puede reservar por fuente general:
+                                        <div class="row g-2 mt-1">
+                                            <div class="col-md-6">
+                                                <select id="fuenteGeneralCdp" class="form-select form-select-sm">
+                                                    <option th:each="f : ${fuentes}" th:value="${f}" th:text="${f.etiqueta}"></option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <input type="number" step="0.01" min="0" id="valorGeneralCdp" class="form-control form-control-sm" placeholder="Monto $">
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary fw-bold" onclick="guardarNuevoCdp()">Expedir CDP</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Registrar RP contra un CDP -->
+    <div class="modal fade" id="modalNuevoRp" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-file-signature me-2"></i>Registrar RP - <span id="tituloCdpParaRp"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="rpCdpId">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">N° RP</label>
+                            <input type="text" id="rpNumero" class="form-control" placeholder="Ej: RP-2026-112" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Fecha RP</label>
+                            <input type="date" id="rpFecha" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">N° Contrato / Orden</label>
+                            <input type="text" id="rpContrato" class="form-control" placeholder="Ej: CTO-PS-089">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">NIT / Cédula Tercero</label>
+                            <input type="text" id="rpNit" class="form-control" placeholder="Ej: 1047123456">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold">Nombre Contratista / Beneficiario</label>
+                            <input type="text" id="rpTercero" class="form-control" placeholder="Nombre completo o razón social" required>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-secondary mb-2">Valor a Comprometer por Rubro del CDP</h6>
+                    <div class="table-responsive border rounded">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Rubro en CDP</th>
+                                    <th class="text-end">Saldo Libre CDP ($)</th>
+                                    <th style="width: 210px;">Valor RP ($)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cuerpoLineasRp"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success fw-bold" onclick="guardarNuevoRp()">Registrar RP</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Liberar Saldo de CDP -->
+    <div class="modal fade" id="modalLiberarCdp" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-warning-subtle">
+                    <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-rotate-left me-2"></i>Liberar Saldo - <span id="tituloCdpLiberar"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="liberarCdpId">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Rubro del CDP a Liberar</label>
+                        <select id="liberarCdpRubroSelect" class="form-select"></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Valor a Liberar ($)</label>
+                        <input type="number" step="0.01" min="1" id="liberarValor" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Motivo de la Liberación</label>
+                        <input type="text" id="liberarMotivo" class="form-control" placeholder="Ej: Menor valor adjudicado en contrato">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-warning fw-bold text-dark" onclick="ejecutarLiberacionCdp()">Confirmar Liberación</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const actividadIdActual = /*[[${actividad.id}]]*/ 0;
+        const vigenciaActual = /*[[${vigencia}]]*/ 2026;
+
+        function guardarNuevoCdp() {
+            const numeroCdp = document.getElementById('cdpNumero').value;
+            const fechaExpedicion = document.getElementById('cdpFecha').value;
+            const objeto = document.getElementById('cdpObjeto').value;
+
+            const lineas = [];
+            const inputs = document.querySelectorAll('.input-linea-cdp');
+            if (inputs.length > 0) {
+                inputs.forEach(inp => {
+                    const val = Number(inp.value);
+                    if (val > 0) {
+                        lineas.push({
+                            rubroId: inp.getAttribute('data-rubro-id'),
+                            fuente: inp.getAttribute('data-fuente'),
+                            valor: val
+                        });
+                    }
+                });
+            } else {
+                const fuenteGen = document.getElementById('fuenteGeneralCdp').value;
+                const valGen = Number(document.getElementById('valorGeneralCdp').value);
+                if (valGen > 0) {
+                    lineas.push({ rubroId: null, fuente: fuenteGen, valor: valGen });
+                }
+            }
+
+            if (!numeroCdp || lineas.length === 0) {
+                alert('Ingrese el número de CDP y al menos un valor mayor a cero.');
+                return;
+            }
+
+            fetch('/api/presupuesto/cdps', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    actividadId: actividadIdActual,
+                    vigencia: vigenciaActual,
+                    numeroCdp: numeroCdp,
+                    fechaExpedicion: fechaExpedicion,
+                    objeto: objeto,
+                    lineas: lineas
+                })
+            })
+            .then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.mensaje); }))
+            .then(d => { alert(d.mensaje); location.reload(); })
+            .catch(e => alert('Error: ' + e.message));
+        }
+
+        function abrirModalNuevoRp(cdpId) {
+            const contenedor = document.getElementById('data-cdp-' + cdpId);
+            document.getElementById('rpCdpId').value = cdpId;
+            document.getElementById('tituloCdpParaRp').textContent = contenedor.getAttribute('data-numero');
+
+            const tbody = document.getElementById('cuerpoLineasRp');
+            tbody.innerHTML = '';
+
+            contenedor.querySelectorAll('.cdp-rubro-item').forEach(item => {
+                const disp = Number(item.getAttribute('data-disponible'));
+                if (disp > 0) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="fw-semibold">${item.getAttribute('data-nombre')}</td>
+                        <td class="text-end text-primary fw-bold">$${disp.toLocaleString('es-CO')}</td>
+                        <td>
+                            <input type="number" step="0.01" min="0" max="${disp}"
+                                   class="form-control form-control-sm input-linea-rp"
+                                   data-cdp-rubro-id="${item.getAttribute('data-id')}"
+                                   placeholder="0">
+                        </td>`;
+                    tbody.appendChild(tr);
+                }
+            });
+
+            new bootstrap.Modal(document.getElementById('modalNuevoRp')).show();
+        }
+
+        function guardarNuevoRp() {
+            const cdpId = document.getElementById('rpCdpId').value;
+            const numeroRp = document.getElementById('rpNumero').value;
+            const fechaRp = document.getElementById('rpFecha').value;
+            const numeroContrato = document.getElementById('rpContrato').value;
+            const nitTercero = document.getElementById('rpNit').value;
+            const nombreTercero = document.getElementById('rpTercero').value;
+
+            const lineas = [];
+            document.querySelectorAll('.input-linea-rp').forEach(inp => {
+                const val = Number(inp.value);
+                if (val > 0) {
+                    lineas.push({
+                        cdpRubroId: inp.getAttribute('data-cdp-rubro-id'),
+                        valor: val
+                    });
+                }
+            });
+
+            if (!numeroRp || !nombreTercero || lineas.length === 0) {
+                alert('Complete N° RP, contratista y al menos un valor mayor a cero.');
+                return;
+            }
+
+            fetch('/api/presupuesto/cdps/' + cdpId + '/rps', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    numeroRp: numeroRp,
+                    fechaRp: fechaRp,
+                    numeroContrato: numeroContrato,
+                    nitTercero: nitTercero,
+                    nombreTercero: nombreTercero,
+                    lineas: lineas
+                })
+            })
+            .then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.mensaje); }))
+            .then(d => { alert(d.mensaje); location.reload(); })
+            .catch(e => alert('Error: ' + e.message));
+        }
+
+        function abrirModalLiberarCdp(cdpId) {
+            const contenedor = document.getElementById('data-cdp-' + cdpId);
+            document.getElementById('liberarCdpId').value = cdpId;
+            document.getElementById('tituloCdpLiberar').textContent = contenedor.getAttribute('data-numero');
+
+            const select = document.getElementById('liberarCdpRubroSelect');
+            select.innerHTML = '';
+            contenedor.querySelectorAll('.cdp-rubro-item').forEach(item => {
+                const disp = Number(item.getAttribute('data-disponible'));
+                if (disp > 0) {
+                    const opt = document.createElement('option');
+                    opt.value = item.getAttribute('data-id');
+                    opt.textContent = `${item.getAttribute('data-nombre')} - Máx. liberable: $${disp.toLocaleString('es-CO')}`;
+                    select.appendChild(opt);
+                }
+            });
+
+            new bootstrap.Modal(document.getElementById('modalLiberarCdp')).show();
+        }
+
+        function ejecutarLiberacionCdp() {
+            const cdpId = document.getElementById('liberarCdpId').value;
+            const cdpRubroId = document.getElementById('liberarCdpRubroSelect').value;
+            const valor = document.getElementById('liberarValor').value;
+            const motivo = document.getElementById('liberarMotivo').value;
+
+            fetch('/api/presupuesto/cdps/' + cdpId + '/liberar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cdpRubroId: cdpRubroId, valor: valor, motivo: motivo })
+            })
+            .then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.mensaje); }))
+            .then(d => { alert(d.mensaje); location.reload(); })
+            .catch(e => alert('Error: ' + e.message));
+        }
+    </script>
+</section>
+</body>
+</html>
